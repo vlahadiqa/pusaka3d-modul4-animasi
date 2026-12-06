@@ -19,10 +19,12 @@ transform = Transform3D(1, 0, 0, 0, 0.848048, 0.529919, 0, -0.529919, 0.848048, 
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 0, 3.6)
 script = ExtResource("1_arm")
 shoulder_length = 3.0
-elbow_length = 2.0
-shoulder_angle_deg = 30.0
-elbow_angle_deg = 60.0
-ik_target = Vector3(4, 1, 0)
+elbow_length = 2.6
+wrist_length = 1.8
+shoulder_angle_deg = 40.0
+elbow_angle_deg = 50.0
+wrist_angle_deg = -15.0
+ik_target = Vector3(4.0, 2.0, 0.0)
 
 [node name="CameraPath" type="Path3D" parent="."]
 script = ExtResource("2_path")
