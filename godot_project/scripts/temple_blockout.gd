@@ -10,7 +10,30 @@ extends Node3D
 ## out the scene. The meshes have no owner, so they are never saved into
 ## Main.tscn -- they are rebuilt each time the scene opens or plays.
 
+@export var obj_path: String = "res://assets/mymodel.obj"
+@export var texture_path: String = "res://assets/mytex.png"
+
+
 func _ready() -> void:
+	if ResourceLoader.exists(obj_path):
+		var loaded := load(obj_path)
+		if loaded is Mesh:
+			var temple := MeshInstance3D.new()
+			temple.mesh = loaded
+			var mat := StandardMaterial3D.new()
+			if ResourceLoader.exists(texture_path):
+				var tex := load(texture_path)
+				if tex is Texture2D:
+					mat.albedo_texture = tex
+			else:
+				mat.albedo_color = Color(0.55, 0.52, 0.48)
+			temple.material_override = mat
+			add_child(temple)
+			return
+	_build_procedural_fallback()
+
+
+func _build_procedural_fallback() -> void:
 	var tiers := [
 		{"size": Vector3(6, 1, 6), "y": 0.5, "color": Color(0.55, 0.5, 0.45)},
 		{"size": Vector3(4.5, 1, 4.5), "y": 1.5, "color": Color(0.5, 0.45, 0.4)},
