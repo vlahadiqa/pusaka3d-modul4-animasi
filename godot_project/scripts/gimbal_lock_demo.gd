@@ -23,9 +23,10 @@ func _ready() -> void:
 	add_child(_lock_label)
 
 	var diff := _verify_gimbal_lock_diff()
-	_lock_label.text = "ZYX max |M diff| = %.2e" % diff
+	var diff_str := String.num_scientific(diff)
+	_lock_label.text = "ZYX max |M diff| = %s" % diff_str
 	if not Engine.is_editor_hint():
-		print("gimbal_lock_demo (EULER_ORDER_ZYX, yaw=90): max |M diff| = %.2e" % diff)
+		print("gimbal_lock_demo (EULER_ORDER_ZYX, yaw=90): max |M diff| = %s" % diff_str)
 
 
 func _basis_zyx(pitch_deg: float, yaw_deg: float, roll_deg: float) -> Basis:
