@@ -151,6 +151,7 @@ on a host with no Godot binary and has not been opened in the editor).
 
 | Item | Status | Date | Toolchain |
 |---|---|---|---|
-| `python tests.py` | **ALL CHECKS PASSED (79 ok)** | 2026-12-06 | Windows 11 (10.0.26300), Python 3.12.6 (stdlib only) |
+| `python tests.py` | **ALL CHECKS PASSED (81 ok)** | 2026-12-06 | Windows 11 (10.0.26300), Python 3.12.6 (stdlib only) |
 | `fk.py` / `my_chain.py` / `ik.py` / `spline.py` / `quaternion.py` / `foot_slide_bug.py` | **run green** | 2026-12-06 | Python 3.12.6 (stdlib only) |
 | `godot_project/` (`check_scene.gd` headless 300 frames + manual run) | **OK (exit 0, 0 errors/warnings)**: `PathCamera` current, 41 curve points, `Walker` speed gap `0.0 m/s`, `GimbalLockDemo` `ZYX max |M diff| = 4.47e-08` (`float32` single-precision `Basis`/`Vector3` in Godot vs `~1e-16` `float64` double-precision in Python) | 2026-12-06 | Windows 11 (`10.0.26300`), Godot `4.7.2.stable.official.ed1daf0bf` |
+| Windows Desktop export (`export/win64/Pusaka3D_M4.exe`, Embed PCK) | **VERIFIED RUNNING** (`include_filter="*.json, *.obj, *.png"`, build ignored by Git) | 2026-12-06 | Windows 11, Godot `4.7.2.stable` |
