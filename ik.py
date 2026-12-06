@@ -30,8 +30,11 @@ def solve_two_bone_ik(l1: float, l2: float, target: tuple[float, float]):
 
     # Elbow angle from the law of cosines: d^2 = l1^2 + l2^2 - 2 l1 l2 cos(pi - theta2)
     # => cos(theta2) = (d^2 - l1^2 - l2^2) / (2 l1 l2)
+    # Note: reachability was already checked above (raising UnreachableTarget if out of range),
+    # so this clamp only guards against tiny floating-point rounding outside [-1, 1] at exact
+    # boundaries (d = l1 + l2 or |l1 - l2|), NOT silent target clamping (Pitfall Sec. 12.6).
     cos_theta2 = (d * d - l1 * l1 - l2 * l2) / (2 * l1 * l2)
-    cos_theta2 = max(-1.0, min(1.0, cos_theta2))  # clamp for float safety
+    cos_theta2 = max(-1.0, min(1.0, cos_theta2))  # float safety only
     theta2 = math.degrees(math.acos(cos_theta2))  # elbow-up: positive bend
 
     # Shoulder angle = angle to target minus the angle the elbow bend adds.
