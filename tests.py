@@ -23,7 +23,7 @@ from quaternion import (
     slerp, quat_to_axis_angle, look_at_quaternion, slerp_path_orientations,
     gimbal_lock_demo, gimbal_lock_xzy_demo, drift_demo, running_example_slerp,
 )
-from foot_slide_bug import foot_slide_at, diagnose
+from foot_slide_bug import foot_slide_at, diagnose, simulate_variable_stride
 
 _checks = 0
 
@@ -179,6 +179,12 @@ def test_foot_slide_bug():
     print("[ok] foot-slide gap grows monotonically in the buggy case")
     global _checks
     _checks += 1
+
+    var_fixed = simulate_variable_stride(use_curve_speed=True)
+    max_var_gap = max(abs(gap) for _, gap in var_fixed)
+    check("variable-stride curve-driven gap stays 0 at all samples", max_var_gap, 0.0, tol=1e-9)
+    var_const = simulate_variable_stride(use_curve_speed=False)
+    check("variable-stride constant-speed lags behind", abs(var_const[-1][1]) > 1.0, True)
 
 
 if __name__ == "__main__":

@@ -50,6 +50,34 @@ def diagnose(scripted_speed: float, t_end: float = 5.0, dt: float = 1.0):
     return samples
 
 
+def variable_stride_rate(t: float) -> float:
+    """Animation curve whose stride changes mid-walk: 1.0 m/cycle for t < 2.5 s,
+    then 1.6 m/cycle for t >= 2.5 s (at CYCLE_RATE = 1.0).
+    """
+    return 1.0 if t < 2.5 else 1.6
+
+
+def simulate_variable_stride(use_curve_speed: bool, t_end: float = 5.0, dt: float = 0.5):
+    """Integrate root position and animation foot travel across variable stride.
+
+    When use_curve_speed=True, root velocity is read directly from the animation
+    curve at each step, keeping the foot-slide gap = 0.0 at every sample.
+    """
+    root_x = 0.0
+    anim_x = 0.0
+    samples = [(0.0, 0.0)]
+    t = 0.0
+    steps = round(t_end / dt)
+    for _ in range(steps):
+        anim_v = variable_stride_rate(t) * CYCLE_RATE
+        root_v = anim_v if use_curve_speed else 1.0
+        root_x += root_v * dt
+        anim_x += anim_v * dt
+        t += dt
+        samples.append((t, root_x - anim_x))
+    return samples
+
+
 if __name__ == "__main__":
     BUGGY_SPEED = 1.5   # scripted speed does not match the animation's own stride rate
     FIXED_SPEED = STRIDE_PER_CYCLE * CYCLE_RATE  # = 1.0 m/s: matches the animation exactly
@@ -71,3 +99,9 @@ if __name__ == "__main__":
     print(f"\nfoot-slide after 5 s: buggy = {buggy_final:.2f} m, fixed = {fixed_final:.2f} m")
     assert abs(fixed_final) < 1e-9, "fix should zero the foot-slide gap"
     assert abs(buggy_final) > 2.0, "buggy case should show a large, visible gap"
+
+    var_fixed = simulate_variable_stride(use_curve_speed=True)
+    var_const = simulate_variable_stride(use_curve_speed=False)
+    print("\n-- variable-stride curve (1.0 -> 1.6 m/s at t=2.5 s) --")
+    for (t, g_fix), (_, g_con) in zip(var_fixed, var_const):
+        print(f"  t={t:.1f}s  curve-driven gap={g_fix:+.3f} m  const-1.0 gap={g_con:+.3f} m")
