@@ -67,6 +67,11 @@ def load_camera_path(path=None):
     return [tuple(p) for p in data["control_points"]]
 
 
+def load_my_camera_path():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "my_camera_path.json")
+    return load_camera_path(path)
+
+
 def running_example():
     """Module 4 running example: P0=(0,0) P1=(2,0) P2=(4,2) P3=(6,2);
     evaluate the P1-P2 segment at t=0.5."""
@@ -83,3 +88,9 @@ if __name__ == "__main__":
     print(f"camera_path.json: {len(cps)} control points -> {len(path)} sampled points")
     print(f"path start = ({path[0][0]:.3f}, {path[0][1]:.3f}, {path[0][2]:.3f})")
     print(f"path end   = ({path[-1][0]:.3f}, {path[-1][1]:.3f}, {path[-1][2]:.3f})")
+
+    my_cps = load_my_camera_path()
+    my_path = sample_path(my_cps, samples_per_segment=10)
+    print(f"my_camera_path.json: {len(my_cps)} control points -> {len(my_path)} sampled points")
+    print(f"my_path start = ({my_path[0][0]:.3f}, {my_path[0][1]:.3f}, {my_path[0][2]:.3f})")
+    print(f"my_path end   = ({my_path[-1][0]:.3f}, {my_path[-1][1]:.3f}, {my_path[-1][2]:.3f})")

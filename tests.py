@@ -14,7 +14,10 @@ from fk import (
 )
 from my_chain import run_my_chain
 from ik import solve_two_bone_ik, UnreachableTarget, running_example as ik_running_example
-from spline import catmull_rom_point, sample_path, load_camera_path, running_example as spline_running_example
+from spline import (
+    catmull_rom_point, sample_path, load_camera_path, load_my_camera_path,
+    running_example as spline_running_example,
+)
 from quaternion import (
     quat_from_axis_angle, quat_dot, quat_norm, quat_rotate_vec,
     slerp, quat_to_axis_angle, look_at_quaternion, slerp_path_orientations,
@@ -106,6 +109,12 @@ def test_spline():
     path = sample_path(cps, samples_per_segment=10)
     check_point("camera path starts at first control point", path[0], cps[0], tol=1e-9)
     check_point("camera path ends at last control point", path[-1], cps[-1], tol=1e-9)
+
+    my_cps = load_my_camera_path()
+    check("my_camera_path.json has >=4 control points", len(my_cps) >= 4, True)
+    my_path = sample_path(my_cps, samples_per_segment=10)
+    check_point("my camera path starts at first control point", my_path[0], my_cps[0], tol=1e-9)
+    check_point("my camera path ends at last control point", my_path[-1], my_cps[-1], tol=1e-9)
 
 
 def test_quaternion():
