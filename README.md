@@ -38,14 +38,23 @@ on a host with no Godot binary and has not been opened in the editor).
 
 | File | Job | Reproduces |
 |---|---|---|
-| `fk.py` | forward kinematics for an n-bone planar chain | Running example (shoulder/elbow/hand) |
-| `ik.py` | analytic 2-bone IK (law of cosines) + FK-based verification | IK running example, target (4,1) |
-| `spline.py` | Catmull-Rom point evaluation + full-path sampler + `camera_path.json` loader | Spline running example, q(0.5)=(3,1) |
-| `quaternion.py` | quaternion construction, slerp, axis-angle extraction, Euler-vs-quaternion gimbal-lock demo | Slerp running example; gimbal-lock invariance |
-| `foot_slide_bug.py` | root-motion-speed vs. animation-stride-rate mismatch, diagnosed from the growing displacement gap | Lab 2 diagnose-and-fix |
-| `data/camera_path.json` | 5 control points, a semicircular flyover of the temple (radius 8, height 3) | Case Study camera path |
-| `tests.py` | every running example + the IK-reachability exception + the gimbal-lock invariance, asserted exactly | MASTER Sec 11.2 |
-| `godot_project/` | the same four primitives (arm FK/IK, spline camera, gimbal-lock cubes, foot-slide walker) inside Godot 4, plus a procedural temple blockout | Lab 3 "ship" deliverable |
+| `fk.py` | forward kinematics for an n-bone planar chain + personal 3-bone example | Running example & Lab 1 3-bone arm |
+| `my_chain.py` | personal 3-bone right-arm chain (`ESTIMASI, BELUM DIUKUR`) | Lab 1 |
+| `ik.py` | analytic 2-bone IK (`elbow="up"|"down"`) + FK-based verification | IK running example, target (4,1) |
+| `spline.py` | Catmull-Rom point evaluation + full-path sampler + `camera_path.json` & `my_camera_path.json` loaders | Spline running example, q(0.5)=(3,1) |
+| `quaternion.py` | quaternion construction, slerp, look-at slerp, `Rx*Rz*Ry` order, `renormalize_every` drift demo | Slerp, gimbal-lock & norm drift |
+| `foot_slide_bug.py` | root-motion-speed vs. animation-stride-rate mismatch + variable-stride curve demo | Lab 2 diagnose-and-fix |
+| `data/camera_path.json` | 5 control points, lecturer baseline flyover (radius 8, height 3) | Baseline camera path |
+| `data/my_camera_path.json` | 5 control points derived from Module 3 `mymodel.obj` bbox (radius 3, height 1.8) | Personal Pusaka3D temple tour |
+| `tests.py` | 79 automated checks (FK, IK, spline, JSON sync, quaternion, foot-slide) | Verification suite |
+| `godot_project/` | Godot 4.7.2 scene: Module 3 temple + fallback, 3-bone arm, slerp camera, spline walker, gimbal demo | Lab 3 deliverable |
+| `ASSETS.md` & `docs/` | Asset attribution/licenses, hand derivations, diagnosis, predictions, export guide, viva notes | Lab 1–3 documentation |
+
+## Godot Scene Controls
+
+- **`Space`**: Toggle 3-bone arm between Lab 1 FK pose `(40°, 50°, -15°)` and IK target pose.
+- **`C`**: Switch camera between `PathCamera` (Catmull-Rom + slerp look-at) and `OverviewCamera`.
+- **`B`**: Toggle and restart foot-slide bug demo (`1.5 m/s` red markers vs `1.0 m/s` matched green markers).
 
 ## What `python tests.py` asserts
 
@@ -142,6 +151,6 @@ on a host with no Godot binary and has not been opened in the editor).
 
 | Item | Status | Date | Toolchain |
 |---|---|---|---|
-| `python tests.py` | **ALL CHECKS PASSED (46 ok)** | 2026-12-06 | Windows 11 (10.0.26300), Python 3.12.6 (stdlib only) |
-| `fk.py` / `ik.py` / `spline.py` / `quaternion.py` / `foot_slide_bug.py` | **run green** | 2026-12-06 | Python 3.12.6 (stdlib only) |
-| `godot_project/` (after Phase 1 fixes) | **NOT YET RUN ON THIS HOST** (Godot not installed; `project.godot` targets `config/features=("4.7", "Forward Plus")` — install Godot 4.7.x standard or adjust `config/features` to match installed Godot 4.2+ before opening) | 2026-12-06 | No Godot binary detected on host |
+| `python tests.py` | **ALL CHECKS PASSED (79 ok)** | 2026-12-06 | Windows 11 (10.0.26300), Python 3.12.6 (stdlib only) |
+| `fk.py` / `my_chain.py` / `ik.py` / `spline.py` / `quaternion.py` / `foot_slide_bug.py` | **run green** | 2026-12-06 | Python 3.12.6 (stdlib only) |
+| `godot_project/` | **updated for Lab 3 (3-bone arm, `mymodel.obj`, slerp camera, spline walker, `check_scene.gd`)** — not yet re-run in Godot CLI from this assistant (`godot` not in `PATH`; user ran Godot 4.7.2 earlier and reported issues that are now fixed in code) | 2026-12-06 | Godot 4.7.2 target (`config/features=("4.7", "Forward Plus")`) |
