@@ -69,6 +69,18 @@ def test_ik():
     check("E2 ik theta2", theta2, 70.53, tol=0.01)
     check_point("E2 ik FK-of-solution", hand, target, tol=1e-9)
 
+    # Elbow-down solution must also land on the exact same target via FK.
+    t1_down, t2_down = solve_two_bone_ik(3.0, 2.0, (4.0, 1.0), elbow="down")
+    check("E2 ik elbow-down theta2", t2_down, -70.53, tol=0.01)
+    down_pos, _ = forward_kinematics([Bone(3.0, t1_down), Bone(2.0, t2_down)])
+    check_point("E2 ik elbow-down FK-of-solution", down_pos[-1], (4.0, 1.0), tol=1e-9)
+
+    # Exact reachability boundaries: d = l1 + l2 and d = |l1 - l2|
+    for label, b_target in [("outer edge d=l1+l2", (5.0, 0.0)), ("inner edge d=|l1-l2|", (1.0, 0.0))]:
+        bt1, bt2 = solve_two_bone_ik(3.0, 2.0, b_target)
+        b_pos, _ = forward_kinematics([Bone(3.0, bt1), Bone(2.0, bt2)])
+        check_point(f"ik boundary {label}", b_pos[-1], b_target, tol=1e-9)
+
     # Unreachable target must raise, not silently clamp.
     try:
         solve_two_bone_ik(1.0, 1.0, (10.0, 0.0))

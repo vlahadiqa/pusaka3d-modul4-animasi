@@ -16,11 +16,17 @@ class UnreachableTarget(Exception):
     pass
 
 
-def solve_two_bone_ik(l1: float, l2: float, target: tuple[float, float]):
+def solve_two_bone_ik(l1: float, l2: float, target: tuple[float, float], elbow: str = "up"):
     """Return (theta1_deg, theta2_deg) -- theta1 is the shoulder angle from
     the +x axis, theta2 is the elbow angle relative to the first link
-    (matching fk.py's local-angle convention) -- for the "elbow up" solution.
+    (matching fk.py's local-angle convention).
+
+    elbow="up"   -> positive bend (+theta2)
+    elbow="down" -> negative bend (-theta2) with corresponding theta1
     """
+    if elbow not in ("up", "down"):
+        raise ValueError(f"elbow must be 'up' or 'down', got {elbow!r}")
+
     tx, ty = target
     d = math.hypot(tx, ty)
     if d > l1 + l2 or d < abs(l1 - l2):
@@ -35,7 +41,9 @@ def solve_two_bone_ik(l1: float, l2: float, target: tuple[float, float]):
     # boundaries (d = l1 + l2 or |l1 - l2|), NOT silent target clamping (Pitfall Sec. 12.6).
     cos_theta2 = (d * d - l1 * l1 - l2 * l2) / (2 * l1 * l2)
     cos_theta2 = max(-1.0, min(1.0, cos_theta2))  # float safety only
-    theta2 = math.degrees(math.acos(cos_theta2))  # elbow-up: positive bend
+    theta2 = math.degrees(math.acos(cos_theta2))
+    if elbow == "down":
+        theta2 = -theta2
 
     # Shoulder angle = angle to target minus the angle the elbow bend adds.
     angle_to_target = math.degrees(math.atan2(ty, tx))
