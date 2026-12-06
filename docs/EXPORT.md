@@ -1,38 +1,26 @@
 # Panduan Ekspor & Cek Headless Godot 4.7.2
 
-## 1. Prasyarat
-- **Godot 4.7.2 Stable (Standard / non-.NET)** untuk Windows 64-bit.
-- **Export Templates** versi `4.7.2.stable` yang cocok (unduh dari *Editor → Manage Export Templates…* atau situs resmi Godot).
+## 1. Status Export Templates
+- Pengecekan sistem (`%APPDATA%\Godot\export_templates\4.7.2.stable`): **belum terpasang**.
+- Konfigurasi preset di `godot_project/export_presets.cfg` sudah disiapkan dan bebas path lokal, termasuk filter wajib `include_filter="*.json"` pada preset **Windows Desktop** dan **Web** agar `data/camera_path.json` serta `data/my_camera_path.json` ikut terekspor.
 
-## 2. Konfigurasi `export_presets.cfg`
-File `godot_project/export_presets.cfg` sudah disiapkan dengan dua preset:
-1. **Web (HTML5)** → menghasilkan `export/web/index.html`
-2. **Windows Desktop** → menghasilkan `export/win64/Pusaka3D_M4.exe`
+## 2. Langkah Klik-Saja Memasang Export Templates (4.7.2.stable)
+1. Buka `Godot_v4.7.2-stable_win64.exe` dan muat proyek `godot_project/project.godot`.
+2. Di menu atas, klik **Editor → Manage Export Templates…**.
+3. Di jendela *Export Template Manager*, klik tombol **Download and Install** untuk versi **4.7.2.stable** (tunggu hingga unduhan dan ekstraksi ke `%APPDATA%\Godot\export_templates\4.7.2.stable` selesai).
+4. Setelah status berubah menjadi *Installed*, klik **Close**.
 
-Keduanya menyertakan filter wajib:
-```text
-include_filter="*.json"
-```
-sehingga `res://data/my_camera_path.json` dan `res://data/camera_path.json` ikut dibundel ke dalam `.pck` saat ekspor.
+## 3. Langkah Klik-Saja Ekspor Build ke Luar Repo
+1. Klik **Project → Export…**.
+2. Pilih preset **Windows Desktop** (pastikan pada tab **Resources**, kolom **Filters to export non-resource files/folders** berisi `*.json`).
+3. Klik **Export Project…**, lalu pilih lokasi di **luar** folder repo, misalnya:
+   `C:\Users\ADVAN WORKPRO\Desktop\Pusaka3D_Build\Pusaka3D_Modul4.exe`
+4. Pastikan kotak *Export With Debug* tidak dicentang (untuk build rilis), lalu klik **Save**. Hasilnya akan membentuk `Pusaka3D_Modul4.exe` dan `Pusaka3D_Modul4.pck`.
 
-> **Catatan Git:** Folder `export/` dan `build/` diabaikan di `.gitignore` dan tidak di-commit karena berukuran besar.
-
-## 3. Cara Membuat Ulang Build Ekspor
-1. Buka `godot_project/project.godot` di Godot 4.7.2.
-2. Pilih **Project → Export…**.
-3. Pilih preset **Web** atau **Windows Desktop**, lalu klik **Export Project…** (pastikan *Export With Debug* mati untuk build rilis).
-
-Atau lewat CLI (jika `godot` ada di `PATH`):
-```powershell
-godot --headless --path godot_project --export-release "Windows Desktop" ../export/win64/Pusaka3D_M4.exe
-```
+> **Aturan Git:** Jangan pernah meletakkan folder build ekspor di dalam repo yang ter-track Git; `export/` dan `build/` juga sudah diabaikan di `.gitignore`.
 
 ## 4. Menjalankan Cek Headless (`check_scene.gd`)
 ```powershell
-godot --headless --path godot_project --script res://tools/check_scene.gd
+& "C:\Users\ADVAN WORKPRO\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64.exe" --headless --path godot_project --script res://tools/check_scene.gd
 ```
-Skrip ini memuat `scenes/Main.tscn`, melangkah 300 frame, dan memverifikasi:
-- `PathCamera` aktif (`current == true`)
-- Kurva `CameraPath` memiliki 41 titik sampel
-- Selisih matriks gimbal lock (`_verify_gimbal_lock_diff()`) $\approx 0$ (`< 1e-6`)
-- Gap *footfall* pada `Walker` = `0.0 m` saat `scripted_speed == stride_per_cycle * cycle_rate`
+Skrip ini memuat `scenes/Main.tscn`, melangkah 300 frame, dan telah terverifikasi keluar dengan `exit 0` (0 error/warning).
