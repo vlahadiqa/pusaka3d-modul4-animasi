@@ -21,7 +21,7 @@ from spline import (
 from quaternion import (
     quat_from_axis_angle, quat_dot, quat_norm, quat_rotate_vec,
     slerp, quat_to_axis_angle, look_at_quaternion, slerp_path_orientations,
-    gimbal_lock_demo, running_example_slerp,
+    gimbal_lock_demo, gimbal_lock_xzy_demo, running_example_slerp,
 )
 from foot_slide_bug import foot_slide_at, diagnose
 
@@ -132,6 +132,10 @@ def test_quaternion():
     d12, d13 = gimbal_lock_demo()
     check("gimbal lock: pitch/roll trade-off invisible (pair 1)", d12, 0.0, tol=1e-9)
     check("gimbal lock: pitch/roll trade-off invisible (pair 2)", d13, 0.0, tol=1e-9)
+
+    xzy_locked, xzy_yaw = gimbal_lock_xzy_demo()
+    check("Rx*Rz*Ry locks at roll=90 (pitch-yaw=10)", xzy_locked, 0.0, tol=1e-9)
+    check("Rx*Rz*Ry does NOT lock at yaw=90", xzy_yaw > 0.05, True)
 
     # look_at_quaternion: unit norm and local -Z points toward target.
     eye = (8.0, 3.0, 0.0)

@@ -191,6 +191,41 @@ def euler_xyz_to_matrix(pitch_deg, yaw_deg, roll_deg):
     return matmul(matmul(rz, ry), rx)
 
 
+def euler_xzy_to_matrix(pitch_deg, yaw_deg, roll_deg):
+    """Alternative order: M = Rx(pitch) @ Rz(roll) @ Ry(yaw).
+
+    Here the *middle* axis is Z (roll), not Y (yaw): at roll = +90 deg,
+    Rz(90) maps the inner Y-axis onto -X, so Rx(pitch) @ Rz(90) @ Ry(yaw)
+    collapses to Rx(pitch - yaw) @ Rz(90). Only (pitch - yaw) is observable.
+    """
+    p, y, r = (math.radians(a) for a in (pitch_deg, yaw_deg, roll_deg))
+    cx, sx = math.cos(p), math.sin(p)
+    cy, sy = math.cos(y), math.sin(y)
+    cz, sz = math.cos(r), math.sin(r)
+    rx = [[1, 0, 0], [0, cx, -sx], [0, sx, cx]]
+    ry = [[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]
+    rz = [[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]]
+
+    def matmul(a, b):
+        return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+
+    return matmul(matmul(rx, rz), ry)
+
+
+def gimbal_lock_xzy_demo():
+    """Verify analytically & numerically that Rx*Rz*Ry locks on roll=90 deg,
+    NOT on yaw=90 deg.
+    """
+    m1 = euler_xzy_to_matrix(20.0, 10.0, 90.0)
+    m2 = euler_xzy_to_matrix(15.0, 5.0, 90.0)
+    locked_diff = max(abs(m1[i][j] - m2[i][j]) for i in range(3) for j in range(3))
+
+    y1 = euler_xzy_to_matrix(20.0, 90.0, 10.0)
+    y2 = euler_xzy_to_matrix(15.0, 90.0, 5.0)
+    yaw_diff = max(abs(y1[i][j] - y2[i][j]) for i in range(3) for j in range(3))
+    return locked_diff, yaw_diff
+
+
 def running_example_slerp():
     """Module 4 running example: slerp 40% from identity to a 90 deg yaw
     (about +Y) quaternion."""
