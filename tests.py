@@ -21,7 +21,8 @@ from spline import (
 from quaternion import (
     quat_from_axis_angle, quat_dot, quat_norm, quat_rotate_vec,
     slerp, quat_to_axis_angle, look_at_quaternion, slerp_path_orientations,
-    gimbal_lock_demo, gimbal_lock_xzy_demo, drift_demo, running_example_slerp,
+    euler_xyz_to_matrix, gimbal_lock_demo, gimbal_lock_xzy_demo, drift_demo,
+    running_example_slerp,
 )
 from foot_slide_bug import foot_slide_at, diagnose, simulate_variable_stride
 
@@ -139,6 +140,19 @@ def test_quaternion():
     xzy_locked, xzy_yaw = gimbal_lock_xzy_demo()
     check("Rx*Rz*Ry locks at roll=90 (pitch-yaw=10)", xzy_locked, 0.0, tol=1e-9)
     check("Rx*Rz*Ry does NOT lock at yaw=90", xzy_yaw > 0.05, True)
+
+    # Search whether any (pitch, roll) at yaw=90 matches Quaternion(normalize(1,1,0), 120 deg)
+    q_120 = quat_from_axis_angle((1.0, 1.0, 0.0), 120.0)
+    ex = quat_rotate_vec(q_120, (1.0, 0.0, 0.0))
+    ey = quat_rotate_vec(q_120, (0.0, 1.0, 0.0))
+    ez = quat_rotate_vec(q_120, (0.0, 0.0, 1.0))
+    mq_120 = [[ex[i], ey[i], ez[i]] for i in range(3)]
+    min_quat_euler_diff = min(
+        max(abs(euler_xyz_to_matrix(p, 90.0, r)[i][j] - mq_120[i][j]) for i in range(3) for j in range(3))
+        for p in range(-180, 180, 5)
+        for r in (0.0, 45.0, 90.0, -45.0)
+    )
+    check("yaw=90 cannot reach Quaternion((1,1,0), 120 deg) (min diff = 0.75)", min_quat_euler_diff, 0.75, tol=1e-6)
 
     # look_at_quaternion: unit norm and local -Z points toward target.
     eye = (8.0, 3.0, 0.0)
