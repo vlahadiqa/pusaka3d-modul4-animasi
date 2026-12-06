@@ -8,6 +8,7 @@ import math
 from pathlib import Path
 
 from fk import Bone, forward_kinematics, running_example as fk_running_example
+from my_chain import run_my_chain
 from ik import solve_two_bone_ik, UnreachableTarget, running_example as ik_running_example
 from spline import catmull_rom_point, sample_path, load_camera_path, running_example as spline_running_example
 from quaternion import (
@@ -42,6 +43,15 @@ def test_fk():
     check_point("E1 fk hand", hand, (2.598, 3.500))
     check("E1 fk elbow global angle", angles[0], 30.0)
     check("E1 fk hand global angle", angles[1], 90.0)
+
+    # Personal 3-bone right-arm chain (ESTIMASI, BELUM DIUKUR)
+    my_pos, my_ang = run_my_chain()
+    bahu, siku, pergelangan, ujung_jari = my_pos
+    check_point("my_chain bahu", bahu, (0.0, 0.0))
+    check_point("my_chain siku", siku, (22.981, 19.284))
+    check_point("my_chain pergelangan", pergelangan, (22.981, 45.284))
+    check_point("my_chain ujung_jari", ujung_jari, (27.640, 62.671))
+    check("my_chain global angles", my_ang, [40.0, 90.0, 75.0])
 
 
 def test_ik():
