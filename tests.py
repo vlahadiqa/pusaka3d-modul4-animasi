@@ -7,7 +7,11 @@ import json
 import math
 from pathlib import Path
 
-from fk import Bone, forward_kinematics, running_example as fk_running_example
+from fk import (
+    Bone, forward_kinematics,
+    running_example as fk_running_example,
+    personal_three_bone_example as fk_personal_example,
+)
 from my_chain import run_my_chain
 from ik import solve_two_bone_ik, UnreachableTarget, running_example as ik_running_example
 from spline import catmull_rom_point, sample_path, load_camera_path, running_example as spline_running_example
@@ -52,6 +56,11 @@ def test_fk():
     check_point("my_chain pergelangan", pergelangan, (22.981, 45.284))
     check_point("my_chain ujung_jari", ujung_jari, (27.640, 62.671))
     check("my_chain global angles", my_ang, [40.0, 90.0, 75.0])
+
+    # fk.py personal_three_bone_example matches hand-worked values
+    p3_pos, p3_ang = fk_personal_example()
+    check_point("fk 3-bone fingertip", p3_pos[-1], (27.6401, 62.6703), tol=1e-3)
+    check("fk 3-bone angles", p3_ang, [40.0, 90.0, 75.0])
 
 
 def test_ik():

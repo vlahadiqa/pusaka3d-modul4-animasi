@@ -47,6 +47,19 @@ def running_example():
     return positions, angles
 
 
+def personal_three_bone_example():
+    """Personal 3-bone right-arm example (ESTIMASI, BELUM DIUKUR; cm):
+    Bone 1: l1=30, local=40 deg -> global=40 deg
+      x1 = 30*cos(40) = 22.9813, y1 = 30*sin(40) = 19.2836
+    Bone 2: l2=26, local=50 deg -> global=90 deg
+      x2 = 22.9813 + 26*cos(90) = 22.9813, y2 = 19.2836 + 26*sin(90) = 45.2836
+    Bone 3: l3=18, local=-15 deg -> global=75 deg
+      x3 = 22.9813 + 18*cos(75) = 27.6401, y3 = 45.2836 + 18*sin(75) = 62.6703
+    """
+    bones = [Bone(30.0, 40.0), Bone(26.0, 50.0), Bone(18.0, -15.0)]
+    return forward_kinematics(bones)
+
+
 if __name__ == "__main__":
     positions, angles = running_example()
     shoulder, elbow, hand = positions
