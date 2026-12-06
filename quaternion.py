@@ -35,6 +35,117 @@ def quat_negate(q):
     return tuple(-c for c in q)
 
 
+def quat_norm(q):
+    return math.sqrt(sum(c * c for c in q))
+
+
+def quat_normalize(q):
+    n = quat_norm(q)
+    return tuple(c / n for c in q)
+
+
+def quat_rotate_vec(q, v):
+    """Rotate 3D vector v by unit quaternion q = (w, x, y, z)."""
+    w, qx, qy, qz = q
+    vx, vy, vz = v
+    # t = 2 * cross(q_vec, v)
+    tx = 2.0 * (qy * vz - qz * vy)
+    ty = 2.0 * (qz * vx - qx * vz)
+    tz = 2.0 * (qx * vy - qy * vx)
+    # v' = v + w * t + cross(q_vec, t)
+    return (
+        vx + w * tx + (qy * tz - qz * ty),
+        vy + w * ty + (qz * tx - qx * tz),
+        vz + w * tz + (qx * ty - qy * tx),
+    )
+
+
+def _vec_sub(a, b):
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+def _vec_cross(a, b):
+    return (
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    )
+
+
+def _vec_normalize(v):
+    n = math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
+    return (v[0] / n, v[1] / n, v[2] / n)
+
+
+def matrix_to_quat(m):
+    """Convert a 3x3 orthonormal rotation matrix to unit quaternion (w, x, y, z)."""
+    m00, m01, m02 = m[0]
+    m10, m11, m12 = m[1]
+    m20, m21, m22 = m[2]
+    trace = m00 + m11 + m22
+    if trace > 0.0:
+        s = 2.0 * math.sqrt(trace + 1.0)
+        w = 0.25 * s
+        x = (m21 - m12) / s
+        y = (m02 - m20) / s
+        z = (m10 - m01) / s
+    elif m00 > m11 and m00 > m22:
+        s = 2.0 * math.sqrt(1.0 + m00 - m11 - m22)
+        w = (m21 - m12) / s
+        x = 0.25 * s
+        y = (m01 + m10) / s
+        z = (m02 + m20) / s
+    elif m11 > m22:
+        s = 2.0 * math.sqrt(1.0 + m11 - m00 - m22)
+        w = (m02 - m20) / s
+        x = (m01 + m10) / s
+        y = 0.25 * s
+        z = (m12 + m21) / s
+    else:
+        s = 2.0 * math.sqrt(1.0 + m22 - m00 - m11)
+        w = (m10 - m01) / s
+        x = (m02 + m20) / s
+        y = (m12 + m21) / s
+        z = 0.25 * s
+    return quat_normalize((w, x, y, z))
+
+
+def look_at_quaternion(eye, target, up=(0.0, 1.0, 0.0)):
+    """Build a unit quaternion orienting local -Z toward target from eye."""
+    forward = _vec_normalize(_vec_sub(target, eye))
+    right = _vec_normalize(_vec_cross(forward, up))
+    cam_up = _vec_cross(right, forward)
+    # Columns are +X (right), +Y (cam_up), +Z (-forward) so -Z faces target.
+    basis = [
+        [right[0], cam_up[0], -forward[0]],
+        [right[1], cam_up[1], -forward[1]],
+        [right[2], cam_up[2], -forward[2]],
+    ]
+    return matrix_to_quat(basis)
+
+
+def slerp_path_orientations(positions, target, up=(0.0, 1.0, 0.0), steps_per_segment=4):
+    """Compute look-at quaternions at positions and slerp smoothly between them."""
+    if len(positions) < 2:
+        return [look_at_quaternion(p, target, up) for p in positions]
+    key_quats = []
+    for p in positions:
+        q = look_at_quaternion(p, target, up)
+        if key_quats and quat_dot(key_quats[-1], q) < 0.0:
+            q = quat_negate(q)
+        key_quats.append(q)
+
+    orientations = []
+    n_seg = len(key_quats) - 1
+    for i in range(n_seg):
+        q0, q1 = key_quats[i], key_quats[i + 1]
+        steps = steps_per_segment if i < n_seg - 1 else steps_per_segment + 1
+        for k in range(steps):
+            t = k / steps_per_segment
+            orientations.append(slerp(q0, q1, t))
+    return orientations
+
+
 def slerp(q0, q1, t: float):
     """Spherical linear interpolation between two unit quaternions."""
     cos_theta = quat_dot(q0, q1)

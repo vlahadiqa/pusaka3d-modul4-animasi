@@ -9,8 +9,9 @@ from fk import Bone, forward_kinematics, running_example as fk_running_example
 from ik import solve_two_bone_ik, UnreachableTarget, running_example as ik_running_example
 from spline import catmull_rom_point, sample_path, load_camera_path, running_example as spline_running_example
 from quaternion import (
-    quat_from_axis_angle, slerp, quat_to_axis_angle, gimbal_lock_demo,
-    running_example_slerp,
+    quat_from_axis_angle, quat_dot, quat_norm, quat_rotate_vec,
+    slerp, quat_to_axis_angle, look_at_quaternion, slerp_path_orientations,
+    gimbal_lock_demo, running_example_slerp,
 )
 from foot_slide_bug import foot_slide_at, diagnose
 
@@ -85,6 +86,30 @@ def test_quaternion():
     d12, d13 = gimbal_lock_demo()
     check("gimbal lock: pitch/roll trade-off invisible (pair 1)", d12, 0.0, tol=1e-9)
     check("gimbal lock: pitch/roll trade-off invisible (pair 2)", d13, 0.0, tol=1e-9)
+
+    # look_at_quaternion: unit norm and local -Z points toward target.
+    eye = (8.0, 3.0, 0.0)
+    target = (0.0, 2.0, 0.0)
+    q_look = look_at_quaternion(eye, target)
+    check("look_at_quaternion unit norm", quat_norm(q_look), 1.0, tol=1e-9)
+    fwd = quat_rotate_vec(q_look, (0.0, 0.0, -1.0))
+    dx, dy, dz = target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]
+    dlen = math.sqrt(dx * dx + dy * dy + dz * dz)
+    want_fwd = (dx / dlen, dy / dlen, dz / dlen)
+    dot_fwd = fwd[0] * want_fwd[0] + fwd[1] * want_fwd[1] + fwd[2] * want_fwd[2]
+    check("look_at_quaternion -Z points to target", dot_fwd, 1.0, tol=1e-9)
+
+    # slerp_path_orientations: unit norm and uniform angular speed per segment.
+    seg_quats = slerp_path_orientations([(8.0, 3.0, 0.0), (0.0, 3.0, 8.0)], target, steps_per_segment=5)
+    check("slerp_path_orientations sample count", len(seg_quats), 6)
+    max_norm_err = max(abs(quat_norm(sq) - 1.0) for sq in seg_quats)
+    check("slerp_path_orientations all unit norm", max_norm_err, 0.0, tol=1e-9)
+    step_angles = [
+        math.degrees(2.0 * math.acos(max(-1.0, min(1.0, abs(quat_dot(a, b))))))
+        for a, b in zip(seg_quats, seg_quats[1:])
+    ]
+    angle_spread = max(step_angles) - min(step_angles)
+    check("slerp_path_orientations uniform angular step", angle_spread, 0.0, tol=1e-6)
 
 
 def test_foot_slide_bug():
