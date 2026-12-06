@@ -48,17 +48,42 @@ Meski begitu, keputusan matematis dan arsitektural tetap harus dikendalikan send
 2. **Kontinuitas kurva kamera Catmull-Rom**: spline Catmull-Rom hanya menjamin kontinuitas C1 (posisi dan arah singgung), belum C2 (percepatan). Pada titik kontrol, perubahan percepatan kamera masih dapat terasa patah; jalur kamera yang lebih halus membutuhkan B-spline atau natural cubic spline.
 3. **Batas konversi satuan**: perhitungan Python memakai sentimeter sedangkan scene 3D Godot memakai meter, sehingga konversi eksplisit di batas antarmuka wajib dijaga agar proporsi rig terhadap model candi Modul 3 tetap konsisten.
 
-## Refleksi Insiden Dunia Nyata: Gimbal Lock & Foot-Sliding
+## Refleksi Insiden Dunia Nyata: Gimbal Lock & Animasi Karakter
 
-### 1. Gimbal Lock — Apollo 11 (Juli 1969)
-Sistem Inertial Measurement Unit (IMU) pada wahana Apollo menggunakan tiga gimbal fisik demi menghemat bobot dan ruang. Ketika sumbu gimbal tengah mendekati 85°–90°, dua sumbu rotasi menjadi sejajar sehingga platform kehilangan satu derajat kebebasan dan berisiko kehilangan referensi orientasi—peristiwa yang didokumentasikan oleh Michael Collins (*Carrying the Fire*, 1974) dan dianalisis oleh David A. Mindell (*Digital Apollo*, MIT Press, 2008). Karena mekanisme fisik tidak dapat melewati singularitas begitu saja, kru wajib menghindari "red zone" orientasi, dan Collins bahkan sempat meminta gimbal keempat sebagai lelucon hadiah Natal. Pada rantai lengan 3-bone di modul ini (`Rz·Ry·Rx`), kondisi `yaw = 90°` mereproduksi fenomena matematis yang sama persis: `pitch` dan `roll` runtuh ke satu sumbu dan hanya menyisakan `pitch - roll`.
+### 1. Gimbal lock: Apollo 11 (Juli 1969)
+IMU Apollo memakai tiga gimbal. Bila gimbal tengah mendekati 90 derajat, dua sumbu menjadi sejajar dan
+platform kehilangan satu derajat kebebasan. Sekitar dua jam setelah pendaratan (waktu misi 105:00),
+CapCom Owen Garriott memperingatkan Michael Collins di Command Module bahwa ia bermanuver sangat dekat
+dengan gimbal lock; Collins menjawab bercanda meminta gimbal keempat sebagai hadiah Natal. Gimbal
+keempat sudah diusulkan dalam dokumen MIT E-1344 (Hoag, April 1963) tetapi tidak dipasang di Apollo.
+Keputusan yang diambil: komputer LM memberi peringatan pada 70 derajat dan membekukan IMU pada 85 derajat,
+dan manuver direncanakan menghindari daerah itu. Pada rantai berurutan Rz*Ry*Rx milikku, yaw = 90
+derajat menghasilkan hal serupa: pitch dan roll runtuh ke satu sumbu, hanya (pitch - roll) yang
+teramati (bukti: selisih matriks 1.11e-16).
 
-### 2. Anomali Animasi Karakter — Cyberpunk 2077 (Desember 2020)
-Pada peluncuran *Cyberpunk 2077* tanggal 10 Desember 2020, banyak laporan mencatat anomali animasi karakter seperti T-pose, transisi pose patah, dan kaki yang meluncur tidak sinkron dengan lantai (foot-sliding), yang kemudian diakui dalam pernyataan resmi kualitas oleh CD Projekt Red pada 13 Januari 2021. Insiden ini menunjukkan dampak langsung ketika kecepatan translasi root karakter tidak selaras dengan siklus animasi atau state machine gagal menjaga konsistensi transformasi.
+### 2. Cyberpunk 2077 (Desember 2020 - Januari 2021)
+Game rilis 10 Desember 2020 dan banyak dilaporkan bermasalah pada konsol generasi lama (PS4/Xbox One):
+bug, crash, performa buruk, dan masalah perilaku NPC/AI. CD Projekt Red mengeluarkan pernyataan minta maaf
+sekitar 14 Desember 2020 dan menawarkan refund; game sempat ditarik dari PlayStation Store. Pada 14 Januari
+2021 co-founder Marcin Iwinski merilis video permintaan maaf beserta peta jalan pembaruan. Sumber yang
+kubaca tidak menyebut foot-sliding secara khusus; di modul ini foot-sliding kupakai sebagai contoh kelas
+bug animasi yang bisa diukur, bukan sebagai penyebab yang diakui studio.
 
-### 3. Keputusan Desain & Pengecekan Otomatis di Repo
-- **Keputusan desain**: menyimpan dan menginterpolasi orientasi secara internal menggunakan quaternion, menetapkan urutan Euler secara eksplisit saat konversi diperlukan, dan menurunkan kecepatan root walker langsung dari `stride_per_cycle × cycle_rate`.
-- **Pengecekan otomatis**: `tests.py` memverifikasi invariansi matriks gimbal lock (`< 1e-15` di Python) serta `gap = 0.00 m` pada setiap sampel waktu foot-slide (termasuk saat stride berubah di tengah jalan); sementara `godot_project/tools/check_scene.gd` memverifikasi secara headless di Godot 4.7.2 bahwa `PathCamera` aktif, kurva memiliki 41 titik, selisih matriks gimbal `4.47e-08` (dalam toleransi float32), dan gap footfall walker `0.0 m/s`.
+### 3. Keputusan desain dan pengecekan otomatis
+- Apollo: peringatan dini (70) dan pembekuan IMU (85) plus perencanaan manuver; gimbal keempat ditolak.
+  Engine modern: orientasi disimpan sebagai quaternion, Euler hanya untuk input manusia.
+- Cyberpunk: studio memfokuskan perbaikan pada konsol lama lewat patch berurutan dan menunda konten baru.
+- Pengecekan otomatis di repo: tests.py menegaskan selisih matriks gimbal ~ 0 pada yaw = 90 dan gap
+  foot-slide = 0.00 m di setiap sampel; check_scene.gd memeriksa hal yang sama di Godot 4.7.2.
+
+### Sumber
+- NASA, Apollo Lunar Surface Journal, "Gimbal Angles, Gimbal Lock, and a Fourth Gimbal for Christmas"
+  (https://www.nasa.gov/history/alsj/sd.html)
+- Hoag, D., MIT Instrumentation Laboratory E-1344 (April 1963), seperti dikutip pada halaman ALSJ di atas
+- PC Gamer, pernyataan permintaan maaf CDPR (Desember 2020):
+  https://www.pcgamer.com/cdpr-apologises-for-some-of-cyberpunk-2077s-launch-woes-promises-regular-updates-and-improvements
+- CNBC, video permintaan maaf Marcin Iwinski (14 Januari 2021):
+  https://www.cnbc.com/2021/01/14/cyberpunk-2077-cd-projekt-co-founder-apologizes-for-buggy-game-launch.html
 
 ## 6. Reproducibility
 - `python tests.py` → **ALL CHECKS PASSED (79 ok)** (Python 3.12.6 stdlib only, Windows 11).
