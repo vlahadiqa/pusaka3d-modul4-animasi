@@ -112,6 +112,9 @@ def test_spline():
 
     my_cps = load_my_camera_path()
     check("my_camera_path.json has >=4 control points", len(my_cps) >= 4, True)
+    godot_my_json = json.loads((root_dir / "godot_project" / "data" / "my_camera_path.json").read_text(encoding="utf-8"))
+    godot_my_cps = [tuple(float(v) for v in pt) for pt in godot_my_json["control_points"]]
+    check("godot_project/data/my_camera_path.json matches data/my_camera_path.json", godot_my_cps, my_cps)
     my_path = sample_path(my_cps, samples_per_segment=10)
     check_point("my camera path starts at first control point", my_path[0], my_cps[0], tol=1e-9)
     check_point("my camera path ends at last control point", my_path[-1], my_cps[-1], tol=1e-9)
