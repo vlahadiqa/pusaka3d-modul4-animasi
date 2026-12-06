@@ -14,34 +14,87 @@ extends Node3D
 ## land under the figure wherever the Walker node is placed; the walk restarts
 ## every `loop_seconds` so the figure stays in view.
 
-@export var scripted_speed: float = 1.5
+@export var scripted_speed: float = 1.0
 @export var stride_per_cycle: float = 1.0
 @export var cycle_rate: float = 1.0
 @export var loop_seconds: float = 8.0
+@export var walk_path_node: NodePath = ^"../CameraPath"
+@export var walk_radius_scale: float = 0.75  # 0.75 * 3.0 m = 2.25 m around the temple
 
 const LIMB_COLOR := Color(0.91, 0.96, 0.93)
 const JOINT_COLOR := Color(0.83, 0.65, 0.22)
 const LIMB_RADIUS := 0.035
 
-var _body: Node3D          # the figure's root; moves along +x
+var _body: Node3D          # the figure's root; moves along the spline path
 var _hips: Node3D
 var _thighs: Array[Node3D] = []
 var _knees: Array[Node3D] = []
 var _shoulders: Array[Node3D] = []
 var _elbows: Array[Node3D] = []
 var _markers: Node3D
+var _walk_curve: Curve3D
+var _bug_mode := false
 var _t := 0.0
 var _next_footfall_t := 0.0
 var _step := 0
 
 
 func _ready() -> void:
+	_walk_curve = _build_floor_curve()
 	_body = Node3D.new()
 	add_child(_body)
 	_build_stick_figure(_body)
 	_markers = Node3D.new()
 	add_child(_markers)
+	_place_on_curve(_body, 0.0)
 	_pose(0.0)
+
+
+func _build_floor_curve() -> Curve3D:
+	var c := Curve3D.new()
+	var path_node := get_node_or_null(walk_path_node) as Path3D
+	if path_node != null and path_node.curve != null and path_node.curve.get_point_count() > 0:
+		for i in range(path_node.curve.get_point_count()):
+			var p := path_node.curve.get_point_position(i)
+			c.add_point(Vector3(p.x * walk_radius_scale, 0.0, p.z * walk_radius_scale))
+		return c
+	# Fallback semicircle at y=0, radius 2.25 m
+	for a_deg in [0.0, 45.0, 90.0, 135.0, 180.0]:
+		var a := deg_to_rad(a_deg)
+		c.add_point(Vector3(2.25 * cos(a), 0.0, 2.25 * sin(a)))
+	return c
+
+
+func _place_on_curve(node: Node3D, dist: float, lateral_offset: float = 0.0) -> void:
+	var total := _walk_curve.get_baked_length()
+	if total <= 0.001:
+		node.position = Vector3(dist, 0.0, lateral_offset)
+		return
+	var d := fmod(dist, total)
+	var pos := _walk_curve.sample_baked(d)
+	var ahead := _walk_curve.sample_baked(minf(d + 0.05, total))
+	var fwd := ahead - pos
+	if fwd.length_squared() < 1e-6:
+		var behind := _walk_curve.sample_baked(maxf(d - 0.05, 0.0))
+		fwd = pos - behind
+	fwd.y = 0.0
+	if fwd.length_squared() > 1e-6:
+		fwd = fwd.normalized()
+		var right := Vector3(-fwd.z, 0.0, fwd.x)
+		node.position = pos + right * lateral_offset
+		# Stick figure faces +X locally; rotate around Y to align +X with fwd.
+		node.rotation.y = atan2(-fwd.z, fwd.x)
+	else:
+		node.position = pos + Vector3(0.0, 0.0, lateral_offset)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if Engine.is_editor_hint():
+		return
+	if event is InputEventKey and event.pressed and event.keycode == KEY_B:
+		_bug_mode = not _bug_mode
+		scripted_speed = 1.5 if _bug_mode else (stride_per_cycle * cycle_rate)
+		_restart()
 
 
 func _process(delta: float) -> void:
@@ -50,7 +103,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	if _t > loop_seconds:
 		_restart()
-	_body.position.x = scripted_speed * _t
+	_place_on_curve(_body, scripted_speed * _t)
 	_pose(TAU * cycle_rate * _t)  # one gait cycle every 1 / cycle_rate seconds
 
 	# Drop a footfall marker every half-cycle of the *animation's own* stride,
@@ -76,13 +129,14 @@ func _drop_footfall(t: float) -> void:
 	box.size = Vector3(0.3, 0.02, 0.15)
 	marker.mesh = box
 	# Where the animation's own stride says the foot should be planted,
-	# alternating left and right foot.
-	var animated_x: float = stride_per_cycle * cycle_rate * t
+	# alternating left and right foot along the spline path.
+	var animated_dist: float = stride_per_cycle * cycle_rate * t
 	var side := 1.0 if _step % 2 == 0 else -1.0
 	_step += 1
-	marker.position = Vector3(animated_x, 0.01, 0.12 * side)
+	_place_on_curve(marker, animated_dist, 0.12 * side)
+	marker.position.y = 0.01
 	var mat := StandardMaterial3D.new()
-	var slide: float = scripted_speed * t - animated_x
+	var slide: float = scripted_speed * t - animated_dist
 	mat.albedo_color = Color(0.9, 0.2, 0.2) if abs(slide) > 0.05 else Color(0.2, 0.9, 0.3)
 	marker.material_override = mat
 	_markers.add_child.call_deferred(marker)
