@@ -154,6 +154,14 @@ def test_quaternion():
     )
     check("yaw=90 cannot reach Quaternion((1,1,0), 120 deg) (min diff = 0.75)", min_quat_euler_diff, 0.75, tol=1e-6)
 
+    # However, Euler CAN reach Quaternion((1,1,0), 120 deg) when yaw is free (~37.76 deg).
+    yaw_free = math.degrees(math.asin(-mq_120[2][0]))
+    pitch_free = math.degrees(math.atan2(mq_120[2][1], mq_120[2][2]))
+    roll_free = math.degrees(math.atan2(mq_120[1][0], mq_120[0][0]))
+    m_free = euler_xyz_to_matrix(pitch_free, yaw_free, roll_free)
+    free_diff = max(abs(m_free[i][j] - mq_120[i][j]) for i in range(3) for j in range(3))
+    check("Euler with free yaw (~37.76 deg) matches Quaternion((1,1,0), 120 deg)", free_diff, 0.0, tol=1e-9)
+
     # look_at_quaternion: unit norm and local -Z points toward target.
     eye = (8.0, 3.0, 0.0)
     target = (0.0, 2.0, 0.0)
