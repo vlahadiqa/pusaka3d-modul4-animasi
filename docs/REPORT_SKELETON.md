@@ -64,7 +64,7 @@ teramati (bukti: selisih matriks 1.11e-16).
 ### 2. Cyberpunk 2077 (Desember 2020 - Januari 2021)
 Game rilis 10 Desember 2020 dan banyak dilaporkan bermasalah pada konsol generasi lama (PS4/Xbox One):
 bug, crash, performa buruk, dan masalah perilaku NPC/AI. CD Projekt Red mengeluarkan pernyataan minta maaf
-sekitar 14 Desember 2020 dan menawarkan refund; game sempat ditarik dari PlayStation Store. Pada 14 Januari
+sekitar 14 Desember 2020 dan menawarkan refund; game sempat ditarik dari PlayStation Store. Pada 13 Januari
 2021 co-founder Marcin Iwinski merilis video permintaan maaf beserta peta jalan pembaruan. Sumber yang
 kubaca tidak menyebut foot-sliding secara khusus; di modul ini foot-sliding kupakai sebagai contoh kelas
 bug animasi yang bisa diukur, bukan sebagai penyebab yang diakui studio.
@@ -77,12 +77,12 @@ bug animasi yang bisa diukur, bukan sebagai penyebab yang diakui studio.
   foot-slide = 0.00 m di setiap sampel; check_scene.gd memeriksa hal yang sama di Godot 4.7.2.
 
 ### Sumber
-- NASA, Apollo Lunar Surface Journal, "Gimbal Angles, Gimbal Lock, and a Fourth Gimbal for Christmas"
-  (https://www.nasa.gov/history/alsj/sd.html)
+- Eric M. Jones dan Paul Fjeld, NASA Apollo Lunar Surface Journal, "Gimbal Angles, Gimbal Lock, and a Fourth Gimbal for Christmas"
+  (https://www.hq.nasa.gov/office/pao/History/alsj/gimbals.html)
 - Hoag, D., MIT Instrumentation Laboratory E-1344 (April 1963), seperti dikutip pada halaman ALSJ di atas
 - PC Gamer, pernyataan permintaan maaf CDPR (Desember 2020):
   https://www.pcgamer.com/cdpr-apologises-for-some-of-cyberpunk-2077s-launch-woes-promises-regular-updates-and-improvements
-- CNBC, video permintaan maaf Marcin Iwinski (14 Januari 2021):
+- CNBC (14 Januari 2021), laporan video permintaan maaf Marcin Iwinski (diunggah 13 Januari 2021) dan penarikan game dari PlayStation Store:
   https://www.cnbc.com/2021/01/14/cyberpunk-2077-cd-projekt-co-founder-apologizes-for-buggy-game-launch.html
 
 ## 6. Reproducibility
