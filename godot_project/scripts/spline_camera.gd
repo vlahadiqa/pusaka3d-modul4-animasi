@@ -22,21 +22,48 @@ extends Path3D
 @export var seconds_per_lap: float = 12.0
 @export var samples_per_segment: int = 10
 @export var look_target: Vector3 = Vector3(0, 2, 0)          # the temple, world space
+@export var use_slerp_orientation: bool = true
 @export var overview_camera_path: NodePath = ^"../OverviewCamera"
 
 var _follow: PathFollow3D
 var _camera: Camera3D
+var _sample_quats: Array[Quaternion] = []
 var _t := 0.0
 
 
 func _ready() -> void:
 	var control_points := _load_control_points(control_points_json)
+	var samples := _sample_catmull_rom(control_points, samples_per_segment)
 	curve = Curve3D.new()
-	for p in _sample_catmull_rom(control_points, samples_per_segment):
+	_sample_quats.clear()
+	for p in samples:
 		curve.add_point(p)
+		var q := _look_at_quat(p, look_target)
+		if _sample_quats.size() > 0 and _sample_quats[_sample_quats.size() - 1].dot(q) < 0.0:
+			q = -q
+		_sample_quats.append(q)
 
 	_follow = get_node_or_null("PathFollow3D")
 	_camera = get_node_or_null("PathFollow3D/PathCamera")
+
+
+func _look_at_quat(eye: Vector3, target: Vector3) -> Quaternion:
+	var forward := (target - eye).normalized()
+	if forward.length_squared() < 1e-8:
+		return Quaternion.IDENTITY
+	return Basis.looking_at(forward, Vector3.UP).get_rotation_quaternion()
+
+
+func _slerp_orientation_at(ratio: float) -> Quaternion:
+	var n := _sample_quats.size()
+	if n == 0:
+		return Quaternion.IDENTITY
+	if n == 1:
+		return _sample_quats[0]
+	var scaled := clampf(ratio, 0.0, 1.0) * float(n - 1)
+	var idx := mini(int(floor(scaled)), n - 2)
+	var frac := scaled - float(idx)
+	return _sample_quats[idx].slerp(_sample_quats[idx + 1], frac)
 
 
 func _process(delta: float) -> void:
@@ -47,7 +74,10 @@ func _process(delta: float) -> void:
 	_t = fmod(_t + delta / seconds_per_lap, 1.0)
 	_follow.progress_ratio = _t
 	if _camera != null:
-		_camera.look_at(look_target, Vector3.UP)
+		if use_slerp_orientation and _sample_quats.size() >= 2:
+			_camera.global_basis = Basis(_slerp_orientation_at(_t))
+		else:
+			_camera.look_at(look_target, Vector3.UP)
 
 
 func _unhandled_input(event: InputEvent) -> void:
