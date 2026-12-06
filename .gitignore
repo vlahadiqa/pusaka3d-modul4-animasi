@@ -1,3 +1,8 @@
 __pycache__/
 *.pyc
 out/
+.godot/
+*.import
+export/
+build/
+prompt_antigravity_modul4.md
