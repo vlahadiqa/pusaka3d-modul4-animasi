@@ -51,14 +51,14 @@ def test_fk():
     check("E1 fk elbow global angle", angles[0], 30.0)
     check("E1 fk hand global angle", angles[1], 90.0)
 
-    # Personal 3-bone right-arm chain (ESTIMASI, BELUM DIUKUR)
+    # Personal 3-bone right-arm chain (29, 25, 18 cm; local angles 30, 60, -30 deg)
     my_pos, my_ang = run_my_chain()
     bahu, siku, pergelangan, ujung_jari = my_pos
-    check_point("my_chain bahu", bahu, (0.0, 0.0))
-    check_point("my_chain siku", siku, (22.981, 19.284))
-    check_point("my_chain pergelangan", pergelangan, (22.981, 45.284))
-    check_point("my_chain ujung_jari", ujung_jari, (27.640, 62.671))
-    check("my_chain global angles", my_ang, [40.0, 90.0, 75.0])
+    check_point("my_chain bahu", bahu, (0.0, 0.0), tol=1e-9)
+    check_point("my_chain siku", siku, (25.115, 14.500), tol=1e-3)
+    check_point("my_chain pergelangan", pergelangan, (25.115, 39.500), tol=1e-3)
+    check_point("my_chain ujung_jari", ujung_jari, (34.115, 55.088), tol=1e-3)
+    check("my_chain global angles", my_ang, [30.0, 90.0, 60.0])
 
     # fk.py personal_three_bone_example matches hand-worked values
     p3_pos, p3_ang = fk_personal_example()
