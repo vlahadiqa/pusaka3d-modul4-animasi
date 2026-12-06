@@ -1,13 +1,12 @@
 # Kerangka Laporan Praktikum Modul 4 — Animasi, Kinematika & Game Engine
 
 ## 1. Rantai Pribadi & Forward Kinematics (FK) dengan Tangan
-- **Rantai:** Lengan kanan 3-bone (bahu–siku $l_1 = 30\text{ cm}$, siku–pergelangan $l_2 = 26\text{ cm}$, pergelangan–ujung jari $l_3 = 18\text{ cm}$; sudut lokal $\theta_1 = 40^\circ, \theta_2 = 50^\circ, \theta_3 = -15^\circ$).
-- **Status data:** `ESTIMASI, BELUM DIUKUR` (lihat `docs/TODO_USER.md`).
+- **Rantai:** Lengan 3-bone (bahu–siku $l_1 = 29.0\text{ cm}$, siku–pergelangan $l_2 = 25.0\text{ cm}$, pergelangan–ujung jari $l_3 = 18.0\text{ cm}$; sudut lokal $\theta_1 = 30^\circ, \theta_2 = 60^\circ, \theta_3 = -30^\circ$).
 - **Ringkasan hasil tangan vs `my_chain.py` / `fk.py`:**
   - Bahu: `(0.000, 0.000)` cm
-  - Siku: `(22.981, 19.284)` cm (sudut global `40.0°`)
-  - Pergelangan: `(22.981, 45.284)` cm (sudut global `90.0°`)
-  - Ujung jari: `(27.640, 62.670)` cm (hitungan tangan pembulatan per langkah `62.671` cm, sudut global `75.0°`).
+  - Siku: `(25.115, 14.500)` cm (sudut global `30.0°`)
+  - Pergelangan: `(25.115, 39.500)` cm (sudut global `90.0°`)
+  - Ujung jari: `(34.115, 55.088)` cm (sudut global `60.0°`).
 - Detail langkah demi langkah ada di [lab1_fk_by_hand.md](lab1_fk_by_hand.md).
 
 ## 2. Primitif From-Scratch & Cross-Check (`python tests.py`)
@@ -33,12 +32,33 @@ Seluruh modul (`fk.py`, `ik.py`, `spline.py`, `quaternion.py`, `foot_slide_bug.p
 
 ## 4. Scene Godot 4.7.2 & Keputusan Euler vs. Quaternion
 - Scene `godot_project/scenes/Main.tscn` memadukan model candi Modul 3 (`mymodel.obj` + `mytex.png`, dengan fallback `temple_blockout.gd`), rig lengan 3-bone (`Space`), kamera Catmull–Rom + `slerp` look-at (`C`), walker di sepanjang jalur spline (`B` untuk demo bug foot-slide), dan kubus `GimbalLockDemo` (`EULER_ORDER_ZYX` vs `Quaternion.slerp`).
-- **Prediksi & Refleksi Pribadi:** `TODO_USER` (lihat [lab3_prediction.md](lab3_prediction.md)).
+- Prediksi, uji paksa, dan rekonsiliasi lengkap ada di [lab3_prediction.md](lab3_prediction.md).
 
-## 5. Keterbatasan Sistem
-1. **Rantai panjang ($\ge 3$ bone) pada IK analitik:** `ik.py` hanya menyelesaikan rantai 2-bone secara analitik menggunakan hukum kosinus. Untuk rantai lebih panjang atau memiliki batasan sendi (*joint limits*), dibutuhkan solver IK iteratif seperti **FABRIK** (*Forward And Backward Reaching Inverse Kinematics*) atau **CCD** (*Cyclic Coordinate Descent*).
-2. **Kontinuitas kelengkungan jalur kamera:** Spline Catmull–Rom hanya menjamin kontinuitas $C^1$ (posisi dan kecepatan/tangen kontinu), tetapi tidak menjamin kontinuitas percepatan $C^2$. Pada pergantian segmen dengan perubahan arah tajam, orientasi/pergerakan kamera dapat terasa mengalami sentakan (*jerk*), yang membutuhkan B-spline kubik atau optimasi kurva $C^2$.
-3. `TODO_USER`: tambahkan analisis/refleksi pribadi mengenai keterbatasan implementasi saat diuji di editor Godot.
+## Refleksi Lab 3: Peran Engine vs Keputusan Developer
+Dalam perakitan scene Pusaka3D di Godot 4.7.2, engine mengambil alih bagian mekanis seperti hierarki transformasi parent-child (`world = parent × local`), interpolasi `Quaternion.slerp`, penelusuran lintasan kurva lewat `PathFollow3D`, konversi Euler ke `Basis`, serta pipeline rendering candi dan pencahayaan.
+
+Meski begitu, keputusan matematis dan arsitektural tetap harus dikendalikan sendiri:
+1. **Representasi dan urutan rotasi**: Euler dipakai sebatas input manusia, sedangkan interpolasi memakai quaternion. Urutan komposisi Euler harus disamakan secara eksplisit (`EULER_ORDER_ZYX` agar selaras dengan `Rz·Ry·Rx`, bukan default YXZ milik Godot).
+2. **Validasi jangkauan IK**: target di luar rentang `[|l1 - l2|, l1 + l2]` harus ditolak lewat exception `UnreachableTarget` sebelum melakukan clamp pengaman floating-point.
+3. **Sinkronisasi gerak kaki (root motion)**: kecepatan root walker diturunkan langsung dari parameter animasi sesuai `gap(t) = (scripted_speed - stride_per_cycle × cycle_rate) × t`. Penyamakan `scripted_speed = 1.0 m/s` menghilangkan drift dari `2.50 m` pada `t = 5 s` menjadi `0.00 m`, ditunjukkan oleh penanda footfall di Godot yang berubah dari merah (bug aktif) ke hijau (tersinkronisasi).
+4. **Satuan dan toleransi numerik**: menjaga konsistensi derajat vs radian, cm (Python) vs meter (Godot), serta toleransi float32 (`1e-6`) vs float64 (`1e-9`).
+
+## Keterbatasan Sistem
+1. **Solver IK analitik terbatas pada 2 bone**: hukum cosinus hanya memberi solusi tertutup untuk dua ruas. Pada rantai 3 bone atau lebih (seperti lengan utuh atau skeleton karakter), sistem menjadi kelebihan derajat kebebasan dan membutuhkan solver iteratif seperti FABRIK atau CCD.
+2. **Kontinuitas kurva kamera Catmull-Rom**: spline Catmull-Rom hanya menjamin kontinuitas C1 (posisi dan arah singgung), belum C2 (percepatan). Pada titik kontrol, perubahan percepatan kamera masih dapat terasa patah; jalur kamera yang lebih halus membutuhkan B-spline atau natural cubic spline.
+3. **Batas konversi satuan**: perhitungan Python memakai sentimeter sedangkan scene 3D Godot memakai meter, sehingga konversi eksplisit di batas antarmuka wajib dijaga agar proporsi rig terhadap model candi Modul 3 tetap konsisten.
+
+## Refleksi Insiden Dunia Nyata: Gimbal Lock & Foot-Sliding
+
+### 1. Gimbal Lock — Apollo 11 (Juli 1969)
+Sistem Inertial Measurement Unit (IMU) pada wahana Apollo menggunakan tiga gimbal fisik demi menghemat bobot dan ruang. Ketika sumbu gimbal tengah mendekati 85°–90°, dua sumbu rotasi menjadi sejajar sehingga platform kehilangan satu derajat kebebasan dan berisiko kehilangan referensi orientasi—peristiwa yang didokumentasikan oleh Michael Collins (*Carrying the Fire*, 1974) dan dianalisis oleh David A. Mindell (*Digital Apollo*, MIT Press, 2008). Karena mekanisme fisik tidak dapat melewati singularitas begitu saja, kru wajib menghindari "red zone" orientasi, dan Collins bahkan sempat meminta gimbal keempat sebagai lelucon hadiah Natal. Pada rantai lengan 3-bone di modul ini (`Rz·Ry·Rx`), kondisi `yaw = 90°` mereproduksi fenomena matematis yang sama persis: `pitch` dan `roll` runtuh ke satu sumbu dan hanya menyisakan `pitch - roll`.
+
+### 2. Anomali Animasi Karakter — Cyberpunk 2077 (Desember 2020)
+Pada peluncuran *Cyberpunk 2077* tanggal 10 Desember 2020, banyak laporan mencatat anomali animasi karakter seperti T-pose, transisi pose patah, dan kaki yang meluncur tidak sinkron dengan lantai (foot-sliding), yang kemudian diakui dalam pernyataan resmi kualitas oleh CD Projekt Red pada 13 Januari 2021. Insiden ini menunjukkan dampak langsung ketika kecepatan translasi root karakter tidak selaras dengan siklus animasi atau state machine gagal menjaga konsistensi transformasi.
+
+### 3. Keputusan Desain & Pengecekan Otomatis di Repo
+- **Keputusan desain**: menyimpan dan menginterpolasi orientasi secara internal menggunakan quaternion, menetapkan urutan Euler secara eksplisit saat konversi diperlukan, dan menurunkan kecepatan root walker langsung dari `stride_per_cycle × cycle_rate`.
+- **Pengecekan otomatis**: `tests.py` memverifikasi invariansi matriks gimbal lock (`< 1e-15` di Python) serta `gap = 0.00 m` pada setiap sampel waktu foot-slide (termasuk saat stride berubah di tengah jalan); sementara `godot_project/tools/check_scene.gd` memverifikasi secara headless di Godot 4.7.2 bahwa `PathCamera` aktif, kurva memiliki 41 titik, selisih matriks gimbal `4.47e-08` (dalam toleransi float32), dan gap footfall walker `0.0 m/s`.
 
 ## 6. Reproducibility
 - `python tests.py` → **ALL CHECKS PASSED (79 ok)** (Python 3.12.6 stdlib only, Windows 11).
