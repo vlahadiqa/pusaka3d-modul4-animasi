@@ -44,6 +44,35 @@ def quat_normalize(q):
     return tuple(c / n for c in q)
 
 
+def quat_mul(q0, q1):
+    """Hamilton product of two quaternions (w, x, y, z)."""
+    w0, x0, y0, z0 = q0
+    w1, x1, y1, z1 = q1
+    return (
+        w0 * w1 - x0 * x1 - y0 * y1 - z0 * z1,
+        w0 * x1 + x0 * w1 + y0 * z1 - z0 * y1,
+        w0 * y1 - x0 * z1 + y0 * w1 + z0 * x1,
+        w0 * z1 + x0 * y1 - y0 * x1 + z0 * w1,
+    )
+
+
+def drift_demo(steps: int = 5000, renormalize_every: int | None = None):
+    """Demonstrate quaternion norm drift across repeated multiplications
+    with and without periodic renormalization.
+    """
+    q = (1.0, 0.0, 0.0, 0.0)
+    dq = quat_from_axis_angle((1.0, 2.0, 3.0), 1.37)
+    samples = []
+    checkpoint = max(1, steps // 5)
+    for i in range(1, steps + 1):
+        q = quat_mul(q, dq)
+        if renormalize_every and i % renormalize_every == 0:
+            q = quat_normalize(q)
+        if i % checkpoint == 0:
+            samples.append((i, quat_norm(q)))
+    return quat_norm(q), samples
+
+
 def quat_rotate_vec(q, v):
     """Rotate 3D vector v by unit quaternion q = (w, x, y, z)."""
     w, qx, qy, qz = q
@@ -262,3 +291,10 @@ if __name__ == "__main__":
     print(f"gimbal lock: max|M(20,90,10) - M(15,90,5)| = {d12:.2e}")
     print(f"gimbal lock: max|M(20,90,10) - M(10,90,0)| = {d13:.2e}")
     print("  -> both ~0: at yaw=90, only (pitch-roll) matters -- one DOF is lost")
+
+    n_raw, s_raw = drift_demo(steps=5000, renormalize_every=None)
+    n_ren, s_ren = drift_demo(steps=5000, renormalize_every=10)
+    print("\nquaternion norm drift over 5000 multiplications:")
+    print("  step  | no renorm norm     | renorm every 10")
+    for (st, nr), (_, rr) in zip(s_raw, s_ren):
+        print(f"  {st:5d} | {nr:.15f} | {rr:.15f}")

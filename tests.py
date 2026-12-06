@@ -21,7 +21,7 @@ from spline import (
 from quaternion import (
     quat_from_axis_angle, quat_dot, quat_norm, quat_rotate_vec,
     slerp, quat_to_axis_angle, look_at_quaternion, slerp_path_orientations,
-    gimbal_lock_demo, gimbal_lock_xzy_demo, running_example_slerp,
+    gimbal_lock_demo, gimbal_lock_xzy_demo, drift_demo, running_example_slerp,
 )
 from foot_slide_bug import foot_slide_at, diagnose
 
@@ -160,6 +160,11 @@ def test_quaternion():
     ]
     angle_spread = max(step_angles) - min(step_angles)
     check("slerp_path_orientations uniform angular step", angle_spread, 0.0, tol=1e-6)
+
+    norm_no_renorm, _ = drift_demo(steps=5000, renormalize_every=None)
+    norm_renorm, _ = drift_demo(steps=5000, renormalize_every=10)
+    check("renormalize_every=10 keeps unit norm", abs(norm_renorm - 1.0), 0.0, tol=1e-12)
+    check("no renorm drifts farther than renorm", abs(norm_no_renorm - 1.0) > abs(norm_renorm - 1.0), True)
 
 
 def test_foot_slide_bug():
