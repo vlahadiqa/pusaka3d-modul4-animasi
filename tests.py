@@ -3,7 +3,9 @@ hand-worked number. Run: python tests.py -> ALL CHECKS PASSED (N ok)
 """
 from __future__ import annotations
 
+import json
 import math
+from pathlib import Path
 
 from fk import Bone, forward_kinematics, running_example as fk_running_example
 from ik import solve_two_bone_ik, UnreachableTarget, running_example as ik_running_example
@@ -66,6 +68,10 @@ def test_spline():
 
     cps = load_camera_path()
     check("camera_path.json control point count", len(cps), 5)
+    root_dir = Path(__file__).resolve().parent
+    godot_json = json.loads((root_dir / "godot_project" / "data" / "camera_path.json").read_text(encoding="utf-8"))
+    godot_cps = [tuple(float(v) for v in pt) for pt in godot_json["control_points"]]
+    check("godot_project/data/camera_path.json matches data/camera_path.json", godot_cps, cps)
     path = sample_path(cps, samples_per_segment=10)
     check_point("camera path starts at first control point", path[0], cps[0], tol=1e-9)
     check_point("camera path ends at last control point", path[-1], cps[-1], tol=1e-9)
